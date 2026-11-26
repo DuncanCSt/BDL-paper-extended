@@ -1,0 +1,92 @@
+\section{Contributions}
+We make three contributions:
+We introduce belief distribution learning (BDL), an alternative deep learning parametrization of a Dirichlet distribution. We introduce multi-beta learning, a flexible extension which trains a deep learning model to predict the per label marginals instead of a join distribution. We compare training methods for LDL tasks demonstrating how to train models with well calibrated coverage.
+
+\subsection{Belief Distribution Learning}
+Under \textbf{Belief Distribution Learning} (BDL), we propose training a deep learning model to estimate the belief and uncertainty of a multinomial opinion, as opposed to learning evidence as is proposed under EDL. We make this suggestion to ensure that additivity holds by construction: belief in one label can only grow at the expense of belief in the others or of
+the uncertainty.
+
+Let $f_\theta(x)$ be a network with $K+1$ softmax outputs, so that $f_\theta(x)$ lies on the
+$K$-simplex. The first $K$ outputs are the belief masses and the last is the uncertainty mass,
+\begin{align*}
+    b_k &= f_\theta(x)_k, \quad k = 1, \dots, K,\\
+    u &= f_\theta(x)_{K+1},
+\end{align*}
+so that $\sum_{k=1}^{K} b_k + u = 1$. The base rate $\mathbf{a}$ is taken to be the mean of the training label distributions $\mathbf{a} = \bar{\mathbf{y}}$ and prior weight is set to $W=2$. Based on subjective logic, the Dirichlet parameters are then given by
+\input{../shared/blocks/eq_bdl_alpha}
+The point prediction we report is the Dirichlet mean, $\mathbb{E}[p_k] = \alpha_k/\alpha_0 = b_k + a_k u$, and uncertainty is given by $u$. We note that under BDL the Dirichlet parameters $\alpha$ are allowed to take on values $0 \le \alpha$ which can lead to probabilities that are undefined at the boundary when $\alpha < 1$.
+
+\subsection{Boojum Conjugate Prior}
+The Boojum section is moved to the appendix.
+
+\subsection{Multi-Beta Learning}
+Under a Dirichlet construction, the uncertainty mass $u$ is shared across all labels, however, it is more desirable to have an uncertainty for each label so that conformal regions can be narrow for labels the model is confident about and wide for the others. We propose training a model to learn the per label marginal distributions instead of the joint distribution. Each marginal is modeled as a one-vs-rest Beta distributions which quantifies the uncertainty towards each label independently.
+
+\paragraph{mBDL} maintains an additive construction but splits the uncertainty mass per label. Under mBDL, we predict a belief mass $b_k$ and an uncertainty mass $u_k$ for every label
+$k = 1, \dots, K$, giving $2K$ outputs. They are constrained to the simplex,
+\[
+    \sum_{k=1}^{K} \left(b_k + u_k\right) = 1,
+\]
+which leaves $2K - 1$ degrees of freedom. A network $f_\theta$ with a $2K$-output softmax head
+enforces the constraint. The first $K$ outputs are the beliefs and the last
+$K$ the uncertainties,
+\begin{equation}
+    b_k = f_\theta(x)_k, \qquad u_k = f_\theta(x)_{K+k}, \qquad k = 1, \dots, K.
+\end{equation}
+The mean is formed using the the projected probability of subjective logic and is always a proper label distribution
+\[
+    m_k = \E[p_k] = b_k + a_k U,
+\]
+where $U = \sum_{k=1}^{K} u_k$. \\
+
+The precision precision follows each label's own
+uncertainty as,
+\[
+    \nu_k = \frac{W}{u_k}.
+\]
+Converting to the $\alpha, \beta$ construction of a Beta distribution gives parameters
+\begin{align*}
+    \alpha_k &= \nu_k\, m_k = \frac{W}{u_k}\left(b_k + a_k U\right),\\
+    \beta_k &= \nu_k\,(1 - m_k) = \frac{W}{u_k}\Bigl(\sum_{i \neq k} b_i + (1 - a_k)\, U\Bigr).
+\end{align*}
+A label's spread depends only on its own uncertainty $u_k$ while its mean remains a function of belief, the total uncertainty, and the base rate.
+
+\paragraph{mEDL} is the per label extension of EDL with no additivity constraints. The network has $2K$ outputs; a softmax head over the first $K$ predicts the expected mean, $m_k = f(\theta)_k$, while a softplus head over the last $K$ predicts per label precision $\nu_k = f(\theta)_{K+k}$. The Beta parameters are simply
+\begin{align*}
+    \alpha_k &= \nu_k\, m_k = f(\theta)_{K+k}\cdot f(\theta)_k\\
+    \beta_k &= \nu_k\,(1 - m_k) = f(\theta)_{K+k}(1-f(\theta)_k).
+\end{align*}
+and the projected probability is
+\[
+    \E[p_k] = m_k = f(\theta)_k).
+\]
+
+\subsection{Loss Functions}
+We test the use of two loss functions to teach the model proper conformal intervals, maximum likelihood estimation (MLE) and continuous ranked probability score (CRPS).
+
+\paragraph{MLE} loss uses the negative log likelihood of the predicted distributions evaluated at label-smoothed targets $\tilde{\mathbf{y}} = (1-\varepsilon)\,\mathbf{y} + \varepsilon/K$. Label smoothing is required to avoid evaluating $\log y_k$ on exact zero labels. For the Dirichlet class of families the joint MLE is
+\begin{align}
+    \mathcal{L}(\Theta)
+    &= -\log \Dir(\mathbf{y} \mid \boldsymbol{\alpha})\\
+    &= \log B(\boldsymbol{\alpha})
+      - \sum_{k=1}^{K} (\alpha_{k} - 1) \log \tilde{y}_{k}.
+\end{align}
+For the multi-Beta class of families, which predict marginal distributions and not a joint distribution, the MLE loss is the sum of the negative log likelihoods over the marginals,
+\begin{align}
+    \mathcal{L}(\Theta)
+    &= -\sum_{k=1}^{K} \log \Beta(\tilde{y}_k \mid \alpha_k, \beta_k) \\
+    &= \sum_{k=1}^{K} \Big[ \log B(\alpha_k, \beta_k)
+      - (\alpha_k - 1) \log \tilde{y}_k \nonumber\\
+    &\qquad\quad - (\beta_k - 1) \log (1 - \tilde{y}_k) \Big].
+\end{align}
+Both losses are averaged over the samples in a batch.
+
+\paragraph{CRPS} loss scores each predicted marginal with the continuous ranked
+probability score,
+\input{../shared/blocks/eq_crps}
+where $X$ and $X'$ are independent draws from the predicted marginal $F_k$. The first term, the expected error, is minimized by concentrating probability mass at the observed value. The second term, half the expected spread, rewards uncertainty. The CRPS is strictly proper scoring rule, the expected score over $y_k \sim G_k$ is minimized if and only if $F_k = G_k$, the true distribution of $y_k$ \citep{gneitingStrictlyProperScoring2007}. The CRPS for a Beta marginal has closed form expression
+\input{../shared/blocks/eq_crps_beta}
+where $m$ is the mean, $I_y$ the regularised incomplete beta function and $B$ the beta function. The CRPS loss does not require label smoothing.
+\label{CRPS_loss}
+
+Between MLE loss and CRPS loss, we find that CRPS performs significantly better on datasets with near-zero labels and performs approximately the same as MLE loss otherwise as shown in appendix \ref{Appendix MLE vs CRPS} and CRPS has the added advantage of not requiring label smoothing. We therefore chose the CRPS loss for model analysis going forward.

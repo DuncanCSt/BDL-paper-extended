@@ -1,0 +1,34 @@
+\section{Introduction}
+Label Distribution learning (LDL) was first formalized as a distinct classification paradigm, separate from multi-class or multi-label by \citet{geng_label_2016}. In LDL, a discrete probability distribution over a label set quantifies the degree to which each label describes a sample. For example, an urban planner might
+characterize a city district as $20\%$ commercial, $40\%$ recreational and $40\%$
+educational \citep{zhang_label_2025}, representing a scenario where a single label, or a multi label, would not adequately describe the sample. LDL can be adapted to single label or multi-label tasks by choosing the label with the highest probability, or a probability above a threshold respectively. LDL is therefore a more general classification framework which includes both single-label and multi-label learning as special cases \citep{geng_label_2016}.
+
+There has been significant advancement in LDL literature focused on improving model accuracy, the closeness between the predicted label distribution and the true label distribution as measured by vector similarity, including \citet{wang_residual_2025}, \citet{lu_predicting_2023}, and \citet{wang_learning_2026}. Parallel advancements have sought to improve accuracy in the presence of label uncertainty, stemming from disagreements between annotations, such as \citet{yu_label_2026}, \citet{he_generative_2024}, and \citet{wang_uaknn_2025}. However, relatively little work has set out to improve uncertainty quantification of the generated labels themselves. SNEFY-LDL by \citet{zhang_label_2025} is the first LDL algorithm to be evaluated on its conformal predictions, the degree to which its own uncertainty bounds reflect the true likelihood of error across diverse scenarios.
+
+Outside of LDL, uncertainty aware models have receive significant interest and attention for their trustworthiness and broad applicability to industrial and high-risk settings \citet{gaoComprehensiveSurveyEvidential2026}. Evidential Deep Learning (EDL) by \citet{sensoy_evidential_2018}, along with Bayesian and ensemble techniques, represent the current state of the art in uncertainty aware deep learning. While there have been numurous extensions of EDL, to our knowledge, there has been no effort to adapt EDL to the specific constraints of LDL for the purpose of uncertainty quantification. An exception is the concentration disrtibution learning (CDL) method by \citet{yu_label_2026}, which uses an EDL parameterization to learn an additional background or concentration label, representing the degree to which a sample is not described by any of the labels. However, \citet{yu_label_2026} do not evaluate uncertainty quantification for the predicted label distributions, and the model design requires datasets that include a background label.
+
+\textbf{Contributions:} In this work, propose three uncertainty aware models that are speifically designed for LDL applications; Belief Distribution Learning (BDL), Boojum Prior Label Distribution Learning (Boojum), and multi-Evidential Deep Learning (mEDL). We present the theoretical underpinnings of each approach. We demonstrate competitive performance of the proposed models compared to existing LDL methods, and competitive performance against  SNEFY-LDL, bayesian, and ensemble methods on conformal coverage. We evaluate on four benchmark LDL datasets, as well as a novel simulated dataset designed to test the model under diverse dataset properties.
+
+\section{Related Work}
+
+\subsection{Label Distribution Learning}
+\citet{geng_label_2016} organizes LDL algorithms into three families. Problem transformation, which converts LDL tasks into an expanded set of single label tasks. Algorithm adaption, which uses the natural probabilistic output of certain classifiers: AA-$k$NN averages the label distributions of an instance's $k$ nearest neighbours
+in feature space, while AA-BP is a feed-forward network with a softmax output that naturally produces a label distribution \citep{geng_label_2016}. Specialized algorithms, are those designed for LDL tasks from the outset, SA-BFGS \citep{geng_label_2016} parametrizes the label distribution with a maximum entropy model and minimizes the Kullback--Leibler divergence to the ground truth.
+
+Subsequent work extends these three families along several axes. DF-LDL
+\citep{gonzalez_decomposition-fusion_2021} decomposes prediction into one-versus-one binary tasks and fuses the resulting likelihoods, while Duo-LDL \citep{zychowski_duo-ldl_2021} trains a neural network whose output layer encodes pairwise class dependencies. RkNN-LDL \citep{wang_residual_2025} improves AA-$k$NN by introducing residual label distribution learning. A further line exploits structure among the labels themselves: local label correlations in LDL-SCL \citep{jia_label_2021}, label ranking relations in LDL-LRR \citep{jia_label_2023}, differentiable decision trees in LDLF \citep{shen_label_2017}, and deep convolutional architectures in DLDL \citep{gao_deep_2017}.
+
+\citet{lu_predicting_2022} \citet{lu_predicting_2023} makes use of ranked multi-labels to obtain a prior of the label distribution. A predicted distribution is obtained as the mixture of Dirichlet models conditioned on the feature set. The model is fit by minimizing cross entropy between the predicted distribution and the prior using iterative expectation-maximization of linear models of the features, rather than direct loss minimization of a single deep learning model. The prior comes from a ranked multi-label distribution and not a distribution over labels. The paper does not explore the uncertainty quantification of their proposed DRAM algorithm, though the mixed Dirichlet predictive distribution should allow for principled uncertainty quantification in theory.
+
+\citet{wang_learning_2026} uses a Dirichlet Process Mixture Model where the number of mixtures is adaptively determined which relaxes a condition of \citet{lu_predicting_2022} which requires setting the mixture count as a hyper-parameter. Model is fit directly from Dirichlet log-likelihood using linear models of the feature to obtain Dirichlet and mixing parameters. This work does not perform uncertainty quantification. 
+
+The most closely related work is SNEFY-LDL \citep{zhang_label_2025}, which
+parameterises a conditional density on the probability simplex using the squared
+neural family \citep{tsuchida_squared_2023}. The construction admits a closed-form
+normalising constant, allowing training by maximum likelihood, and yields
+closed-form conditional mean, variance and covariance for each label's
+composition ratio. SNEFY-LDL is, to our knowledge, the only LDL method to report
+conformal results: a confidence interval per label is constructed from the
+closed-form mean and variance via Chebyshev's inequality, calibrated by split
+conformal prediction on a held-out calibration set, and evaluated by
+feature-stratified coverage.

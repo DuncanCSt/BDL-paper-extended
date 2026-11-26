@@ -1,0 +1,65 @@
+\section{Simulated Data}
+\label{sec:simulated-data}
+To test the impact of dataset properties on model performance, we generate synthetic data in which the true label distribution, its aleatoric variance, and the epistemic uncertainty of an ideal predictor are known for every input. The generator is designed to be realistic, with a hierarchical structure, non-linear effects and input-dependent noise, so that the models face the same kinds of difficulty as on real data, and it supplies both in-distribution (ID) and out-of-distribution (OOD) test sets.
+
+\paragraph{A classroom analogy.} To make the generator easier to follow, we describe it as a toy model of the grades in a classroom. Each classroom has a label vector
+\[
+\begin{aligned}
+  \b{y} &= (y_1, \dots, y_5) = (y_F,\, y_D,\, y_C,\, y_B,\, y_A)\\
+        &\in \Delta^{K-1}, \qquad K = 5,
+\end{aligned}
+\]
+where $y_k$ is the share of the classroom's students who received letter grade $k$, with the grades ordered $k = 1, \dots, 5 \leftrightarrow F, D, C, B, A$. Grades depend on the classroom itself and on the groups it belongs to. Classrooms are nested in $160$ schools, the schools in $32$ districts, and the districts in $8$ regions. Each classroom has four covariates $\b{c} = (c_0, \dots, c_3)$, drawn independently from $\mathrm{U}(0,1)$, and each group $g$ at level $L \in \{\text{region}, \text{district}, \text{school}\}$ has two descriptors $\b{s}_g \sim \mathcal{N}(\b{0}, I_2)$, which every classroom in the group shares. A model sees the $10$-dimensional input
+\[
+\b{x} = \bigl(\b{s}_{\text{region}},\ \b{s}_{\text{district}},\ \b{s}_{\text{school}},\ \b{c}\bigr),
+\]
+but never the group memberships themselves. The names we give the covariates and levels (weekly class hours, school income, region, and so on) are illustrative only, not based on any real-world correspondence.
+
+\paragraph{The expected label distribution.} The label logits are the sum of a fixed part, which depends on the classroom covariates, and a group part, which depends on the group descriptors:
+\input{../shared/blocks/eq_sim_logits}
+The two parts are scaled so that, a priori, they contribute equal shares of the variance of $\boldsymbol{\eta}$ that moves $\boldsymbol{\mu}$, and the three group levels contribute equally to the group part.
+
+\paragraph{Fixed part.} The covariates enter through the four test functions of \citet{gu_minimizing_1991}, as used by \texttt{gamSim} in the \texttt{mgcv} package:
+\input{../shared/blocks/eq_sim_fixed_effects}
+a hump, an accelerating curve, a curve with two bumps, and a null term. Each nonzero $f_j$ is then standardised to zero mean and unit variance under $\mathrm{U}(0,1)$, and the mixing matrix $A \in \R^{K\times 4}$, drawn once with standard normal entries, combines the four curves into the $K$ label logits (Figure~\ref{fig:sim-fixed-effects}). The fixed part is the same function for every classroom, whatever its groups. One range of $c_2$, $[0.10, 0.36]$, which holds the main peak of $f_2$, is never seen in training; test inputs drawn from it form an OOD covariate gap.
+
+\input{../shared/blocks/fig_sim_fixed_effects}
+
+\paragraph{Group part.} The group part is a sum over the three levels, $\b{G}(\b{x}) = \sum_{L} \b{g}_L(\b{s}_L)$. For each level $L$ and label $k$, the function $g_{L,k}$ is an independent draw from a zero-mean Gaussian process with a squared-exponential kernel \citep{rasmussen_gaussian_2006},
+\[
+\operatorname{Cov}\bigl(g_{L,k}(\b{s}), g_{L,k}(\b{s}')\bigr) = \sigma_G^2 \exp\!\Bigl(-\tfrac{\lVert \b{s}-\b{s}'\rVert^2}{2\ell_L^2}\Bigr),
+\]
+whose length-scale $\ell_L$ is the median nearest-neighbour distance between the training groups' descriptors at that level. There are no idiosyncratic group intercepts: a group's effect is a function of where its descriptors lie, so groups with similar descriptors have similar effects. The model observes each function only at the training groups (8 regions, 32 districts and 160 schools), and its epistemic uncertainty about a new group is purely a matter of how far that group's descriptors lie from them. New groups for out-of-distribution testing are drawn from the same functions.
+
+Figure~\ref{fig:sim-group-g} shows an example: the three functions $g_{L,1}$ for a single label, $k = 1$ (grade F), from the single draw used in all of our experiments. Each of the other four labels has its own, independent function at every level, so the full group part consists of $15$ such maps.
+
+\input{../shared/blocks/fig_sim_group_g}
+
+\paragraph{Centrality.} The knob $\tau$, the temperature in~\eqref{eq:sim-logits}, controls centrality: small $\tau$ pushes $\boldsymbol{\mu}$ towards the vertices of the simplex, so that one grade dominates, and large $\tau$ pulls it towards the centre, so that the grades are near-equal (Figure~\ref{fig:sim-knobs}, top). Because the logits do not depend on $\tau$, changing it leaves the shape of the signal unchanged.
+
+\paragraph{Aleatoric noise.}
+\label{sec:sim-noise}
+
+The labels scatter around $\boldsymbol{\mu}$ with a precision that varies by group:
+\[
+\kappa(\b{x}) = \kappa_0 \cdot 10^{\,v_{\text{region}} + v_{\text{district}} + v_{\text{school}}},\qquad v_g \sim \mathcal{N}(0, 0.2^2),
+\]
+so some groups are noisier than others, and a model must learn the noise level as a function of the input. The effects $v_g$ are drawn once and fixed. The knob $\kappa_0$ sets the overall noise level: small $\kappa_0$ gives labels that scatter widely around $\boldsymbol{\mu}$, and large $\kappa_0$ gives labels close to it (Figure~\ref{fig:sim-knobs}, middle).
+
+\paragraph{Heteroskedasticity.}
+\label{sec:sim-heteroskedasticity}
+The knob $h \in [0,1]$ sets how much of the total variance $\sum_k \Var(y_k \mid \b{x})$ falls on label $1$, while each label keeps its mean $\mu_k$ and the total stays about the same. At $h = 0$ the noise is spread over the labels in proportion to $\mu_k(1-\mu_k)$; at $h = 1$ label $1$ carries most of it (Figure~\ref{fig:sim-knobs}, bottom).
+
+\input{../shared/blocks/fig_sim_knobs}
+
+\paragraph{In-distribution results.}
+\label{sec:sim-id-results}
+Each model is tuned once at the centre setting ($\tau = 1$, $\kappa_0 = 10$, $h = 0$) and then trained, with that configuration fixed, on every setting of the grid, three times each (a new data draw and model seed per replicate). Figure~\ref{fig:sim-id-metrics} moves one knob at a time away from the centre, holding the other two there, and reports the in-distribution test scores. KL divergence and CRPS are shown relative to the best model in the same setting and replicate; raw coverage is that of each model's own central 90\% intervals, before conformal calibration; the conformal width and FSC use the split-conformal protocol of Section~\ref{sec:metrics}. The oracle, the best predictive distribution attainable from the training data, is scored in the same way.
+
+\input{../shared/blocks/fig_sim_id_metrics}
+
+\paragraph{Out-of-distribution results.}
+\label{sec:sim-ood-results}
+The same models, trained at the centre setting, are tested on two kinds of out-of-distribution input. \emph{New groups} are classrooms in a region, district and school never seen in training, placed at increasing distance $d$ from the nearest training school (distance measured over the six group descriptors, each level's two scaled by the median nearest-neighbour spacing of its training groups); their group effects are drawn from the same Gaussian processes, so the model's uncertainty about them is genuinely epistemic and grows with $d$. The \emph{unseen covariate} test set keeps the training schools but sets $c_2$ inside the range $[0.10, 0.36]$ that is never seen in training, binned by depth into it; here the group effects are known and the difficulty is extrapolating the fixed part. Figure~\ref{fig:sim-ood} reports three questions for each: how accurate the predictive distribution remains (CRPS in excess of the oracle's on the same rows), whether the model's own uncertainty signals the shift (AUROC of its total predicted variance for separating in-distribution from out-of-distribution rows), and whether intervals calibrated in distribution remain valid (coverage of the conformal 90\% intervals whose thresholds are fitted on the in-distribution test set and applied unchanged).
+
+\input{../shared/blocks/fig_sim_ood}

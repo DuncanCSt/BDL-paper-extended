@@ -1,0 +1,9 @@
+\section{Experiments}
+\label{sec:experiments}
+Every model is tuned separately on each dataset with the same procedure and the same hyperparameter search space over the shared multi-layer perceptron (learning rate, weight decay, dropout, depth and width): a Bayesian (TPE) search selects the configuration with the lowest validation CRPS, the best candidates are re-run with additional seeds, and the selected configuration is then trained on each of 10 cross-validation folds and scored on the held-out test fold. The two softmax baselines, MC dropout (MCD) and a five-member deep ensemble (ENS), use the architecture tuned for the softmax network without further tuning.
+
+Table~\ref{tab:real-heads} and Figure~\ref{fig:real-heads} report the metrics of Section~\ref{sec:metrics} on the test folds. To show the spread between models rather than between folds, KL divergence and CRPS are given as the percentage above the best model on the same fold, and the conformal width as the percentage above the narrowest model on the same fold; raw coverage is reported as its deviation from the 0.9 target (negative: overconfident). FSC is computed on cells pooled over the 10 folds, since a single fold leaves too few observations per cell to estimate a worst-cell deviation reliably. Flickr and Natural Scene have many labels at or near zero; their raw coverage is computed at the label resolution described in Section~\ref{sec:metrics}.
+
+\input{../shared/blocks/tab_real_heads}
+
+\input{../shared/blocks/fig_real_heads}

@@ -1,0 +1,144 @@
+The EDL losses
+\textbf{Maximum Likelihood Estimator }
+The Dirichlet distribution is used as a conjugate prior for a multinomial
+likelihood, the negative log marginal
+likelihood they obtain is
+\begin{align*}
+    \mathcal{L}_{i}(\Theta)
+    &= -\log \int \Mult(\mathbf{y}_i \mid \mathbf{p}_i)\,
+       \Dir(\mathbf{p}_i \mid \boldsymbol{\alpha}_i)\, d\mathbf{p}_i \\
+    &= -\log\left( \int \prod_{j=1}^{K} p_{ij}^{y_{ij}}
+       \, \frac{1}{B(\boldsymbol{\alpha}_{i})} \prod_{j=1}^{K} p_{ij}^{\alpha_{ij}-1}
+       \, d\mathbf{p}_{i} \right) \\
+    &= -\log \frac{B(\boldsymbol{\alpha}_i + \mathbf{y}_i)}{B(\boldsymbol{\alpha}_i)} \\
+    &= \log \alpha_{0,i} - \sum_{j=1}^{K} \left[ \log \Gamma(\alpha_{ij} + y_{ij})
+       - \log \Gamma(\alpha_{ij}) \right].
+\end{align*}
+When $\mathbf{y}_i$ is a one-hot encoding of the class label, this simplifies,
+using $\Gamma(x+1) = x\,\Gamma(x)$, to
+\begin{equation}
+    \mathcal{L}_{i}(\Theta) = \sum_{j=1}^{K} y_{ij}\left(\log \alpha_{0,i} - \log\alpha_{ij}\right).
+\end{equation}
+
+\textbf{Using the Bayes risk} the loss can instead be taken as the expectation of a proper scoring rule. The Bayes risk cross entropy loss is
+\begin{align*}
+    \mathcal{L}(\Theta)
+    &= \mathbb{E}_{\mathbf{p\sim \Dir(\alpha)}}[ \CE (\mathbf{y, p})] \\
+    &= \mathbb{E}_{\mathbf{p\sim \Dir(\alpha)}}\left[- \sum_{i=1}^K y_i \log (p_i)\right]\\
+    &= \sum_{i=1}^K  y_i ~\mathbb{E}_{\mathbf{p\sim \Dir(\alpha)}}[-\log(p_i)]\\
+    &= \sum_{i=1}^K  y_i \left( \psi(S)-\psi(\alpha_i) \right).
+\end{align*}
+The Bayes risk SSE loss is
+\begin{align}
+\label{bayes_risk_sse}
+    \mathcal{L}(\Theta) 
+    &=  \mathbb{E}_{\mathbf{p\sim \Dir(\alpha)}}[||y - p||^2_2] \\
+    &= \sum_{i=1}^K  (y_i-\mathbb{E}_{\mathbf{p}}[p_i])^2 + \Var_\mathbf{p}(p_i)
+\end{align}
+
+Sensoy et. al. further propose the use of a regularization term that adds an additional penalty for predictions that deviate from a uniform distribution.
+
+\begin{equation}
+    \mathcal{L}(\Theta) = \sum_{i=1}^{N} \mathcal{L}_i(\Theta) + \lambda_t \sum_{i=1}^{N} KL\bigl[ D(\mathbf{p}_i \mid \tilde{\boldsymbol{\alpha}}_i) \,\big\|\, D(\mathbf{p}_i \mid \langle 1, \ldots, 1 \rangle) \bigr]
+    \label{eq:placeholder_label}
+\end{equation}
+The Kullback-Leibler divergence is computed between the misleading predicted parameters $\tilde{\boldsymbol{\alpha}}_i$ and a uniform Dirichlet distribution. 
+
+\subsection{Relaxed Evidential Deep Learning}
+Relaxed Evidential Deep Learning (R-EDL) is proposed by \citet{chenREDLRelaxingNonessential2024} to avoid arbitrarily setting the non informative prior. Under R-EDL the Dirichlet parameters are
+\[
+\alpha = f_\theta(x) + \lambda
+\]
+Where $\lambda = \textbf{a}_xW$ is a hyper-parameter that is tuned during training.
+% The loss is suggested to be the squared error loss without a variance term
+% \begin{align*}
+%     \mathcal{L}(\Theta) 
+%     &= \sum_{i=1}^K  (y_i-\mathbb{E}_{\mathbf{p}}[p_i])^2 
+% \end{align*}
+
+\subsection{Hierarchical Beta Distribution}
+Each Beta distribution is mutually independent on the unit hypercube
+\begin{align}
+    X_k &\sim \Beta(\alpha_k, \beta_k), \quad k\in K\\
+    X &\in [0,1]^K.
+\end{align}
+In the hypercube space, the joint likelihood is the product over each Beta distribution
+\begin{align}
+    \ell(X|\alpha,\beta) &= \prod_{k=1}^K \Beta(X_k|\alpha_k,\beta_k)\\
+    &= \frac{1}{\prod_{k=1}^KB(\alpha_k,\beta_k)}\prod_{k=1}^K X_k^{\alpha_k-1}(1-X_k)^{\beta_k-1}
+\end{align}
+We can map from the hypercube to the probability simplex on $\textbf{p}\in \Delta^{K-1}$ using the conversion equations
+\begin{align}
+    p_k=\frac{X_k}{S}, \quad S = \sum_{k=1}^KX_k
+\end{align}
+Noting that $\textbf{p}$ has only $K-1$ degrees of freedom owing to the condition that $\sum_{k=1}^K p_k=1$, we can define a bijective mapping between hypercube space and probability space as $\textbf{X} \mapsto (p_1, \dots, p_k-1,S)$, will have Jacobian
+\begin{equation}
+    |J| = \left|\frac{\partial(X_1, \dots,X_K)}{\partial(p_1,\dots, p_{K-1}, S)}\right| = S^{K-1}.
+\end{equation}
+The joint likelihood in simplex space is
+\begin{align}
+    \ell(\textbf{p}, S| \alpha, \beta) 
+    &= \frac{S^{K-1}}{\prod_{k=1}^KB(\alpha_k,\beta_k)}\prod_{k=1}^K (p_kS)^{\alpha_k-1}(1-p_kS)^{\beta_k-1}.
+\end{align}
+The scale factor S is integrated out to obtain
+\begin{align}
+\label{mbdl_joint_likelihood}
+L(\mathbf{p}\mid\boldsymbol\alpha,\boldsymbol\beta)
+&= \int_0^{S_{\max}(\mathbf{p})} L(\mathbf{p}, S\mid\boldsymbol\alpha,\boldsymbol\beta)\,dS\\
+&= \frac{\prod_{k=1}^K p_k^{\alpha_k-1}}{\prod_{k=1}^K B(\alpha_k,\beta_k)}
+\int_0^{S_{\max}(\mathbf{p})} S^{\alpha_0-1}\prod_{k=1}^K (1-p_kS)^{\beta_k-1}\,dS.
+\end{align}
+There is no general closed form solution to the integral which is evaluated numerically. 
+
+\subsection{mBDL with MLE}
+For a single sample $\mathbf{p}\in\Delta^{K-1}$, abbreviate the scale integral and
+its upper limit by
+\begin{align}
+    I &\equiv I(\mathbf{p};\boldsymbol\alpha,\boldsymbol\beta)
+    = \int_0^{S_{\max}(\mathbf{p})} S^{\alpha_0-1}
+      \prod_{k=1}^{K}\big(1-p_kS\big)^{\beta_k-1}\,dS,\\
+    S_{\max}(\mathbf{p}) &= \Big(\max_k p_k\Big)^{-1}.
+\end{align}
+
+The log-likelihood is
+\begin{equation}
+    \ell(\boldsymbol\alpha,\boldsymbol\beta \mid \mathbf{p})
+    = \sum_{k=1}^{K}(\alpha_k-1)\log p_k
+     \;-\; \sum_{k=1}^{K}\log B(\alpha_k,\beta_k)
+     \;+\; \log I,
+\end{equation}
+where
+\begin{equation}
+    \log B(\alpha_k,\beta_k)
+    = \log\Gamma(\alpha_k)+\log\Gamma(\beta_k)-\log\Gamma(\alpha_k+\beta_k).
+\end{equation}
+
+Since each $\alpha_k$ enters $I$ only through the sum $\alpha_0$, the derivative of the
+scale integral with respect to $\alpha_k$ is identical for every $k$; denote it
+\begin{equation}
+    I^{(\alpha)}
+    = \frac{\partial I}{\partial \alpha_k}
+    = \int_0^{S_{\max}(\mathbf{p})} S^{\alpha_0-1}\log S
+      \prod_{l=1}^{K}\big(1-p_lS\big)^{\beta_l-1}\,dS ,
+    \qquad k=1,\dots,K,
+\end{equation}
+whereas the $\beta_k$ act individually,
+\begin{equation}
+    I_{k}^{(\beta)}
+    = \frac{\partial I}{\partial \beta_k}
+    = \int_0^{S_{\max}(\mathbf{p})} S^{\alpha_0-1}\log\!\big(1-p_kS\big)
+      \prod_{l=1}^{K}\big(1-p_lS\big)^{\beta_l-1}\,dS .
+\end{equation}
+
+The score contributions are then
+\begin{align}
+    \frac{\partial \ell}{\partial \alpha_k}
+    &= \log p_k
+     \;-\; \big[\psi(\alpha_k)-\psi(\alpha_k+\beta_k)\big]
+     \;+\; \frac{I^{(\alpha)}}{I},\\[4pt]
+    \frac{\partial \ell}{\partial \beta_k}
+    &= -\big[\psi(\beta_k)-\psi(\alpha_k+\beta_k)\big]
+     \;+\; \frac{I_{k}^{(\beta)}}{I},
+\end{align}
+for $k=1,\dots,K$, where $\psi(\cdot)$ denotes the digamma function.
+

@@ -1,0 +1,57 @@
+%%%% Extended version: article class, full text and appendices. Doubles as the supplementary material of the IJCAI
+%%%% submission (so it has the same anonymous switch). Build: paper/compile.sh extended
+\documentclass[11pt]{article}
+
+% --- Packages ---
+\usepackage[margin=1in]{geometry}
+\usepackage{float}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{siunitx}
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
+\usepackage[round]{natbib}
+
+\input{../shared/macros}
+\graphicspath{{../}}
+\newcommand{\colfigwidth}{0.6\linewidth}
+
+% --- anonymous (supplementary material for the IJCAI submission) or named ---
+\newif\ifanon
+\anontrue
+
+\title{Belief Distribution Learning\\[0.3em] \large Extended version}
+\ifanon
+\author{Anonymous Submission}
+\else
+\author{Duncan Cameron-Steinke, John Thompson}
+\fi
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\input{../shared/abstract}
+
+\input{sections/1_introduction}
+\input{sections/2_preliminaries}
+\input{sections/3_belief_model}
+\input{sections/5_metrics}
+\input{sections/6_experiments}
+\input{sections/7_simulated_data}
+
+\newpage
+
+\bibliographystyle{plainnat}
+\bibliography{../shared/references}
+
+\appendix
+\input{sections/4_Boojum}
+\input{sections/9_appendix_MLE_vs_CRPS}
+
+\end{document}

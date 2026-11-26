@@ -1,0 +1,168 @@
+\section{Dirichlet Conjugate Prior, the Boojum model}
+
+In the case of EDL applied to multiclass classification. The observations are categorical variables so the likelihood function is the multinomial distribution $\Mult(y | p)$. The conjugate prior of the multinomial distribution is the Dirichlet. So the marginal log likelihood of an observation y given a Dirichlet prior is
+
+\[
+\ell = -\log \int_p \Mult(y | p) \Dir(p | \alpha) dp.
+\]
+
+In the case of LDL, the Dirichlet distribution \textbf{is the likelihood}, which has a conjugate prior shown by \citet{andreoliConjugatePriorDirichlet} to be the Boojum distribution:
+\[
+\Boojum (\b{\alpha} | m, \b{r})  = \frac{1}{Z(m,r)}B(\boldsymbol{\alpha})^{-m}\exp-\sum_k r_k\alpha_k.
+\]
+Where $m\in \R $ is a scalar and $\b{r} \in \R^K$ is a vector of degree K with conditions:
+\[
+0 < r_k ~\forall k \in K, ~~~ m> -1, ~~~ ( m\leq0 ~~ or~~\sum \exp -\frac{r_k}{m} < 1) 
+\]
+And so the marginal likelihood under the dirichlet with Boojum prior is
+
+\[
+\ell = -\log\int_\alpha \Dir(p | \alpha) \Boojum (\alpha | m, r) d \alpha.
+\]
+However the normalizing function of the Boojum is intractible and has no closed form solution
+\[
+Z(m,r) = \int_\alpha B(\alpha)^{-m}\exp\left( -\sum r_k\alpha_k \right) d\alpha.
+\]
+% Andreoli offers some methods to approximate Z however they are very complicated, otherwise numerical methods like monte-carlo integration would need to be used.\\
+
+% Assuming it could be solved, the full marginal likelihood under Boojum to be computed is
+
+% \begin{align*}
+% p(p \mid m, r) 
+%     &= \int \Dir(p \mid \alpha) \, \Boojum(\alpha \mid m, r) \, d\alpha \\
+%     &= \frac{1}{Z(m, r)} \int B(\alpha)^{-(m+1)} 
+%        \exp\!\left(-\sum_{k} r_k \alpha_k\right)
+%        \prod_{j} p_j^{\alpha_j - 1} \, d\alpha \\
+%     &= \frac{Z(m+1, \, r - \ln p)}{Z(m, r) \, \prod_{j} p_j}.
+% \end{align*}
+
+\subsection{MAP approximation of Boojum}
+\citet{thommenClosedFormApproximationConjugate2021} avoids the normaliser $Z(m, \mathbf{r})$ by replacing
+the Boojum with a point mass at its mode, the \textit{maximum a posteriori} (MAP) estimate
+$\boldsymbol{\alpha}^{\mathrm{MAP}}$. For $m > 0$, taking logs and dividing by $m$ gives
+\begin{align*}
+    \boldsymbol{\alpha}^{\mathrm{MAP}}
+    &= \arg\max_{\boldsymbol{\alpha}} \; B(\boldsymbol{\alpha})^{-m}
+       \exp\Bigl(-\sum_{k=1}^{K} r_k \alpha_k\Bigr) \\
+    &= \arg\max_{\boldsymbol{\alpha}} \; \Bigl(-\log B(\boldsymbol{\alpha})
+       - \sum_{k=1}^{K} \frac{r_k}{m}\, \alpha_k\Bigr),
+\end{align*}
+so the mode depends on $\mathbf{r}$ and $m$ only through $\mathbf{r}/m$. Since
+$\partial \log B(\boldsymbol{\alpha}) / \partial \alpha_k = \psi(\alpha_k) - \psi(\alpha_0)$,
+setting the gradient to zero gives, for $k = 1, \dots, K$,
+\begin{equation}
+    \psi(\alpha_k) - \psi(\alpha_0) = -\frac{r_k}{m}. \label{boojum_map}
+\end{equation}
+The convergence condition $\sum_{k} \exp(-r_k/m) < 1$ is required to guarantee a finite
+solution. There is no closed form, but \eqref{boojum_map} is solved efficiently by the
+fixed-point iteration $\alpha_k \leftarrow \psi^{-1}\bigl(\psi(\alpha_0) - r_k/m\bigr)$,
+with $\alpha_0 = \sum_j \alpha_j$ taken from the previous iterate.
+
+With the Boojum collapsed onto its mode, the marginal likelihood becomes a Dirichlet
+likelihood at the MAP parameters:
+\[
+\begin{aligned}
+    &\int \Dir(\mathbf{p} \mid \boldsymbol{\alpha})\,
+    \Boojum(\boldsymbol{\alpha} \mid m, \mathbf{r})\, d\boldsymbol{\alpha}\\
+    &\qquad\approx\; \Dir\bigl(\mathbf{p} \mid \boldsymbol{\alpha}^{\mathrm{MAP}}(\mathbf{r}/m)\bigr).
+\end{aligned}
+\]
+
+\subsection{Connection to Belief in Subjective Logic}
+The parameters of Boojum can be understood as
+\begin{itemize}
+    \item m: the number of pseudo-observations
+    \item r: the log vector sum of prior pseudo-observations
+\end{itemize}
+The Boojum conditions require that either $m > 0$ and $\sum_{k} \exp(-r_k/m) < 1$, or $m < 0$ and $\sum_{k} \exp(-r_k/m) > 1$. We chose the condition that $m>0$ since negative observation counts are nonsensical.
+Making the connection that $r_k = \sum_{i=1}^m\ln b_k^{(i)}$, then for a single observations ($m=1$) we have
+\begin{equation}
+    \label{log_vector_vs_log_belief}
+    r_k =  \ln b_k \iff m=1
+\end{equation}
+Now applying equation \eqref{log_vector_vs_log_belief} into the convergence condition
+\begin{align*}
+    \sum_{k=1}^K \exp \frac{r_k}{m} &< 1 \\
+    \sum_{k=1}^K  b_k &< 1\\
+    \implies u+\sum  b_k &= 1 ~~ | ~~u\in[0,1]
+\end{align*}
+
+We have shown that the belief vector is a proper solution to the Boojum distribution and can be estimated from a deep learning model for each observation 
+\[
+\b{b}, u = f_{\hat \theta}(X) \rightarrow \frac{r_k}{m} = \ln b_k.
+\]
+The marginal likelihood function in terms of the belief vector is
+\[
+\ell = \Dir(p | \alpha_{MAP}(\ln b)).
+\]
+
+\subsection{Convergence between Boojum and BDL}
+Using the map approximation the mode of the Boojum prior is the solution of the system of equations
+\begin{equation}
+\label{boojum_map_formula}
+\alpha_{MAP}(\ln b_k) \implies \ln b_k = \psi ( \alpha_k ) - \psi(\alpha_0).
+\end{equation}
+It is interesting to note that the right-hand-side of equation \eqref{boojum_map_formula} is the same as the expectation of log probability over the Dirichlet simplex.
+\begin{align*}
+    \ln b_k
+    &= \mathbb{E}_{\mathbf{p\sim \Dir(\alpha)}}[\log(p_i)]\\
+    &= \psi(\alpha_i)-\psi(\alpha_0).
+\end{align*}
+
+While there is no closed form inverse to the digamma function, the approximation that $\psi(x) \approx\ln(x-\frac{1}{2})$ for $x \gtrsim 1$, can be made.
+\[
+b_k \approx \frac{\alpha_k-\frac{1}{2}}{\alpha_0-\frac{1}{2}}
+\]
+Which can be re-aranged and solved for $\alpha_k$ giving
+\[
+\alpha_k \approx \frac{K-1}{2} \cdot\frac{b_k}{u} + \frac{1}{2}.
+\]
+Which we call the Approximate Boojum (aBoojum) model.
+The approximation is valid when the evidence is high, but breaks down for alpha below 1.
+Which follows a similar form to BDL given by
+\[
+\alpha_k = \frac{W b_k}{u} + W a_k
+\]
+
+When evidence is high ($\frac{b_k}{u} \gg 1$) then Boojum converges with the BDL. Unlike BDL and EDL, Boojum does not require setting a non-informative prior or a prior vector as these emerge naturally. 
+
+\subsection{Boojum with multi Beta}
+If we add a Boojun prior we obtain
+\[
+\ell_k =  \int _{a_k, b_k}\Beta (p_k ~|~ \alpha_k, \beta_k) \Boojum (\alpha, \beta ~|~ m, r) d\alpha d\beta
+\]
+\[
+\ell_k = \Beta (p_i ~|~ \alpha_{MAP}(\frac{m_k}{r}, \frac{m_{-k}}{r}))
+\]
+With the same change of variables as was applied earlier, we have the relation for belief in class k.
+\begin{align*}
+    \ln b_k = \frac{m_k}{r}
+\end{align*}
+While disbelief for class k is 
+\begin{align*}
+    \ln d_{k} = \frac{m_{-k}}{r}.
+\end{align*}
+
+Looking at an example, if we have
+\[
+b = [0.5, 0.1, 0.1], u = [0.1, 0.1, 0.1]
+\]
+which yeild the parameters
+\[
+\alpha_1, \beta_1 = \alpha_{MAP} ( -\ln(0.5), -\ln(0.4)) = [2.82, 2.35]
+\]
+\[
+\begin{aligned}
+\alpha_2, \beta_2 = \alpha_3, \beta_3 &= \alpha_{MAP} ( -\ln(0.1), -\ln(0.8))\\
+&= [0.84, 3.85]
+\end{aligned}
+\]
+
+It is also possible to obtaining the same results using the belief model and subjective logic. If we take the same example values and assume the prior is $a=[0.6, 0.2,0.2]$ we look at a single one vs rest class which is computed as
+
+\begin{align*}
+    P_k &= b_k + ua_k = 0.5 + 0.3(0.6) = 0.68\\
+    & \Leftrightarrow\\
+    \alpha_k &= W(\frac{b_k}{u_k} + a_k) = \frac{1}{2}(\frac{0.5}{0.1}+0.6)=2.8\\
+    \beta_k &= W(\frac{ 1-b_k-u_k}{ u_k} + 1-a_k) = \frac{1}{2}(\frac{0.4}{0.1}+0.4) = 2.2
+\end{align*}

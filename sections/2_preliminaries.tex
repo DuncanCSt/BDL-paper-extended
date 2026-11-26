@@ -1,0 +1,82 @@
+\section{Preliminaries}
+\subsection{Dirichlet PDF}
+
+A Dirichlet distribution is a probability density function over the probability simplex of cardinality $K$. The Dirichlet distribution is parametrized by the strength parameters $(\alpha_1, \dots,\alpha_k)$. In the special case when $K=2$, the Dirichlet is called a Beta distribution. \\
+For the k-dimensional simplex domain $\mathbf{X}$ with random variable $\mathbf{x} \in \mathbf{X}$, the Dirichlet PDF having strength parameters $\mathbf{\alpha}$ is given by
+\begin{align*}
+\Dir(x, \alpha) &= \frac{1}{B(\alpha)}\prod_{i=1} ^Kx_i^{\alpha_i-1},\\
+B(\alpha) &= \frac{\prod_{i=1}^K \Gamma(\alpha_i)}{\Gamma(\alpha_0)},\\
+\alpha_0 &= \sum_{i=0}^K \alpha_i.
+\end{align*}
+Where $\Gamma$ is the gamma function, and $\alpha_0$ is the concentration parameter. The expectation and variance are
+\[\mathbb{E}[\Dir(\alpha)] = \frac{\alpha}{\alpha_0},\]
+\[
+\mathrm{Var}[\Dir(\alpha)] = \frac{\alpha(\alpha_0-\alpha)}{\alpha_0^2(\alpha_0+1)}.
+\]
+% The mode is
+% \[
+% \arg\max[\Dir (\alpha)] = \frac{\alpha-1}{\alpha_0-K}
+% \]
+
+% \subsection{Conformal Coverage}
+% Conformal coverage is a method to create guaranteed coverage intervals for predictions, ensuring that the true value falls within the interval with a specified probability. The method applied to label distribution learning is.
+% 1. Get the marginal beta distribution for each label.
+% 2. Record the value of the CDF at the observed label value.
+% 3. Select the CDF ranges that capture the desired coverage probability.
+% 4. On a test example, create conformal regions based on the selected CDF ranges.
+
+% To evalute conformal ranges of different models. a) check the average width of the conformal intervals, smaller is better. b) We want equal coverage across all sets, so split labels into strata so samples where label is [0-0.33], [0.33-0.66], and [0.66-1] are evaluated separately. Check conformal coverage in each strata.
+
+\subsection{Subjective Logic}
+Subjective logic by \citet{josangSubjectiveLogic2016} is a framework for understanding evidence and uncertainty and provides a rigorous mathematical formalism for modeling belief using the Dirichlet and Beta distributions. \\
+
+Let $X$ be a variable taking values in a simplex domain $\mathbb{X}$ of cardinality $K \ge 2$, and let
+$\mathbf{p}_X$ be a probability distribution over $\mathbb{X}$. A multinomial opinion about $X$ is the triplet
+$\omega_X = (\mathbf{b}_X, u_X, \mathbf{a}_X)$, where
+\begin{itemize}
+    \item $\mathbf{b}_X$ is the belief mass, $0 \le b_X(x) \le 1$ for $x \in \mathbb{X}$;
+    \item $u_X \ge 0$ is the uncertainty mass;
+    \item $\mathbf{a}_X$ is the base rate distribution, $\sum_{x \in \mathbb{X}} a_X(x) = 1$;
+    \item belief and uncertainty are additive: $\sum_{x \in \mathbb{X}} b_X(x) + u_X = 1$.
+\end{itemize}
+
+The projected probability is a sum of belief and base rate weighted by uncertainty
+\[
+    P_X(x) = b_X(x) + a_X(x)\, u_X.
+\]
+A multinomial opinion maps to a Dirichlet distribution
+by setting the projected probability equal to the Dirichlet mean:
+\input{../shared/blocks/eq_sl_mapping}
+The Dirichlet concentration ($\alpha_0$) represents confidence,
+$b_X(x)/u_X$ is the evidence towards value $x$, and $W$ is the non-informative prior weight, which \citet{josangSubjectiveLogic2016} suggests setting to $W = 2$.
+In the models that follow we index labels by $k$ and write $b_k \equiv b_X(x_k)$,
+$a_k \equiv a_X(x_k)$, $\alpha_k \equiv \alpha_X(x_k)$ and $u \equiv u_X$.
+
+% \textbf{Dirichlet Mode}
+% If Instead we want the Dirichlet mode to be placed at $\b{P_X}$ (which is more logical since the log likelihood will be correctly maximized when the mode is at the true P).
+
+% \begin{align*}
+%     \mathbf{P}_x &= \arg \max \Dir(\alpha)_X\\
+%     &\Updownarrow\\
+%     \mathbf{b}_X(x) + \mathbf{a}_X(x)u_X &= \frac{\alpha-1}{\alpha_0-K}
+% \end{align*}
+
+% Leading to the parameters
+% \[
+% \alpha(x) = W\left( \frac{b_x(x)}{u_x}+a_x(x) \right) + 1
+% \]
+% \[
+% \alpha_0  = \frac{W}{u} + K
+% \]
+
+\subsection{Evidential Deep Learning}
+In Evidential Deep Learning (EDL) \citep{sensoy_evidential_2018}, a neural network
+$f_{\theta}$ with a non-negative output activation predicts an evidence vector
+$\mathbf{e} = f_{\theta}(x) = W\frac{b_X(x)}{u_X}$. With a uniform base rate $a_k = \frac{1}{K}$ and prior
+weight $W = K$, the Dirichlet parameters are
+\begin{align*}
+    \boldsymbol{\alpha} &= f_{\theta}(x) + 1.
+\end{align*}
+EDL was introduced for classification with one-hot targets $\mathbf{y}$. \citet{sensoy_evidential_2018} consider three losses, the marginal likelihood (type-II maximum likelihood) which treats the predicted Dirichlet as a conjugate prior of a categorical likelihood, the Bayes risk of the cross-entropy, and
+the Bayes risk of the squared error. They recommend the Bayes risk of the squared error, which they selected in their experiments. To model uncertainty, a regularizer is added to the loss which penalizes predictions that deviate from a uniform Dirichlet. Within the framework of multiclass with one-hot targets, this regularizer encourages the model to only add probability mass to a label when it is confident in the assignment of that label. In LDL, labels can lie within the simplex and the uniform Dirichlet distribution is a valid posterior, not an absence of evidence, which is why EDL as descibed by \citet{sensoy_evidential_2018} is not suitable for LDL tasks.
+
