@@ -30,27 +30,22 @@ Where $\Gamma$ is the gamma function, and $\alpha_0$ is the concentration parame
 \subsection{Subjective Logic}
 Subjective logic by \citet{josangSubjectiveLogic2016} is a framework for understanding evidence and uncertainty and provides a rigorous mathematical formalism for modeling belief using the Dirichlet and Beta distributions. \\
 
-Let $X$ be a variable taking values in a simplex domain $\mathbb{X}$ of cardinality $K \ge 2$, and let
-$\mathbf{p}_X$ be a probability distribution over $\mathbb{X}$. A multinomial opinion about $X$ is the triplet
-$\omega_X = (\mathbf{b}_X, u_X, \mathbf{a}_X)$, where
+Let $\b{p} \in \Delta^{K-1}$ be a probability distribution over $K \ge 2$ labels. A multinomial opinion about
+$\b{p}$ is the triplet $\omega = (\b{b}, u, \b{a})$, where
 \begin{itemize}
-    \item $\mathbf{b}_X$ is the belief mass, $0 \le b_X(x) \le 1$ for $x \in \mathbb{X}$;
-    \item $u_X \ge 0$ is the uncertainty mass;
-    \item $\mathbf{a}_X$ is the base rate distribution, $\sum_{x \in \mathbb{X}} a_X(x) = 1$;
-    \item belief and uncertainty are additive: $\sum_{x \in \mathbb{X}} b_X(x) + u_X = 1$.
+    \item $\b{b} \in [0,1]^K$ is the belief mass;
+    \item $u \ge 0$ is the uncertainty mass;
+    \item $\b{a} \in \Delta^{K-1}$ is the base rate distribution, $\sum_{k} a_k = 1$;
+    \item belief and uncertainty are additive: $\sum_{k} b_k + u = 1$.
 \end{itemize}
-
-The projected probability is a sum of belief and base rate weighted by uncertainty
-\[
-    P_X(x) = b_X(x) + a_X(x)\, u_X.
-\]
-A multinomial opinion maps to a Dirichlet distribution
-by setting the projected probability equal to the Dirichlet mean:
-\input{../shared/blocks/eq_sl_mapping}
-The Dirichlet concentration ($\alpha_0$) represents confidence,
-$b_X(x)/u_X$ is the evidence towards value $x$, and $W$ is the non-informative prior weight, which \citet{josangSubjectiveLogic2016} suggests setting to $W = 2$.
-In the models that follow we index labels by $k$ and write $b_k \equiv b_X(x_k)$,
-$a_k \equiv a_X(x_k)$, $\alpha_k \equiv \alpha_X(x_k)$ and $u \equiv u_X$.
+The projected probability is a sum of belief and base rate weighted by uncertainty, $P_k = b_k + a_k u$.
+Setting it equal to the Dirichlet mean maps the opinion to a Dirichlet distribution:
+\begin{align}
+    b_k + a_k u = \frac{\alpha_k}{\alpha_0}
+    \quad\Longrightarrow\quad
+    \alpha_k = W\Bigl(\frac{b_k}{u} + a_k\Bigr), \qquad \alpha_0 = \frac{W}{u}, \label{mapping}
+\end{align}
+where the Dirichlet concentration $\alpha_0$ represents confidence, $e_k = W b_k / u$ is the evidence for label $k$ and $W$ is the non-informative prior weight, which \citet{josangSubjectiveLogic2016} suggest setting to $W = 2$.
 
 % \textbf{Dirichlet Mode}
 % If Instead we want the Dirichlet mode to be placed at $\b{P_X}$ (which is more logical since the log likelihood will be correctly maximized when the mode is at the true P).
@@ -72,7 +67,7 @@ $a_k \equiv a_X(x_k)$, $\alpha_k \equiv \alpha_X(x_k)$ and $u \equiv u_X$.
 \subsection{Evidential Deep Learning}
 In Evidential Deep Learning (EDL) \citep{sensoy_evidential_2018}, a neural network
 $f_{\theta}$ with a non-negative output activation predicts an evidence vector
-$\mathbf{e} = f_{\theta}(x) = W\frac{b_X(x)}{u_X}$. With a uniform base rate $a_k = \frac{1}{K}$ and prior
+$\mathbf{e} = f_{\theta}(x)$ with $e_k = W b_k / u$. With a uniform base rate $a_k = \frac{1}{K}$ and prior
 weight $W = K$, the Dirichlet parameters are
 \begin{align*}
     \boldsymbol{\alpha} &= f_{\theta}(x) + 1.

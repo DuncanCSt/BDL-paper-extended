@@ -13,7 +13,10 @@ $K$-simplex. The first $K$ outputs are the belief masses and the last is the unc
     u &= f_\theta(x)_{K+1},
 \end{align*}
 so that $\sum_{k=1}^{K} b_k + u = 1$. The base rate $\mathbf{a}$ is taken to be the mean of the training label distributions $\mathbf{a} = \bar{\mathbf{y}}$ and prior weight is set to $W=2$. Based on subjective logic, the Dirichlet parameters are then given by
-\input{../shared/blocks/eq_bdl_alpha}
+\begin{align}
+    \alpha_k &= W\left(\frac{b_k}{u} + a_k\right),\\
+    \alpha_0 &= \frac{W}{u}. \label{bdl_alpha}
+\end{align}
 The point prediction we report is the Dirichlet mean, $\mathbb{E}[p_k] = \alpha_k/\alpha_0 = b_k + a_k u$, and uncertainty is given by $u$. We note that under BDL the Dirichlet parameters $\alpha$ are allowed to take on values $0 \le \alpha$ which can lead to probabilities that are undefined at the boundary when $\alpha < 1$.
 
 \subsection{Boojum Conjugate Prior}
@@ -83,9 +86,20 @@ Both losses are averaged over the samples in a batch.
 
 \paragraph{CRPS} loss scores each predicted marginal with the continuous ranked
 probability score,
-\input{../shared/blocks/eq_crps}
+\begin{equation}
+\begin{split}
+    \mathrm{CRPS}(F_k, y_k)
+    &= \int_0^1 \big(F_k(x) - \mathbb{1}\{x \ge y_k\}\big)^2 \, dx\\
+    &= \mathbb{E}_{F_k}|X - y_k| - \tfrac{1}{2}\,\mathbb{E}_{F_k}|X - X'|,
+\end{split}
+\end{equation}
 where $X$ and $X'$ are independent draws from the predicted marginal $F_k$. The first term, the expected error, is minimized by concentrating probability mass at the observed value. The second term, half the expected spread, rewards uncertainty. The CRPS is strictly proper scoring rule, the expected score over $y_k \sim G_k$ is minimized if and only if $F_k = G_k$, the true distribution of $y_k$ \citep{gneitingStrictlyProperScoring2007}. The CRPS for a Beta marginal has closed form expression
-\input{../shared/blocks/eq_crps_beta}
+\begin{align*}
+    \mathrm{CRPS}\big(\mathrm{Beta}(\alpha_k, \beta_k), y_k\big)
+    &= y_k \big(2 I_y(\alpha_k, \beta_k) - 1\big) \\
+    &\quad + m_k \big(1 - 2 I_y(\alpha_k + 1, \beta_k)\big) \\
+    &\quad - \frac{2m_k}{\alpha_k} \, \frac{B(2\alpha_k, 2\beta_k)}{B(\alpha_k, \beta_k)^2},
+\end{align*}
 where $m$ is the mean, $I_y$ the regularised incomplete beta function and $B$ the beta function. The CRPS loss does not require label smoothing.
 \label{CRPS_loss}
 

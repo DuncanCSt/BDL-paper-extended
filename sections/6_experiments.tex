@@ -4,6 +4,16 @@ Every model is tuned separately on each dataset with the same procedure and the 
 
 Table~\ref{tab:real-heads} and Figure~\ref{fig:real-heads} report the metrics of Section~\ref{sec:metrics} on the test folds. To show the spread between models rather than between folds, KL divergence and CRPS are given as the percentage above the best model on the same fold, and the conformal width as the percentage above the narrowest model on the same fold; raw coverage is reported as its deviation from the 0.9 target (negative: overconfident). FSC is computed on cells pooled over the 10 folds, since a single fold leaves too few observations per cell to estimate a worst-cell deviation reliably. Flickr and Natural Scene have many labels at or near zero; their raw coverage is computed at the label resolution described in Section~\ref{sec:metrics}.
 
-\input{../shared/blocks/tab_real_heads}
+\begin{table*}[tp]
+  \centering
+  \caption{Models on the real datasets, 10 test folds. Models in four groups: the proposed heads (mEDL, BDLE, BOOJUM); existing LDL models with a predictive distribution (EDL, SNEFY); conformal baselines (QR: quantile regression; RES: AA-BP with residual split conformal; MCD: Monte Carlo dropout; ENS: deep ensemble); point predictors (AA-BP, SA-BFGS, AA-$k$NN), which have no predictive distribution and are scored on KL only. Mean $\pm$ s.d.\ over folds (FSC: pooled over folds $\pm$ jackknife s.e.). KL, CRPS and conformal width relative to the best model on the same fold. Raw coverage counts labels below $10^{-3}$ as zero (Section~\ref{sec:metrics}). Bold: best per column (raw coverage: closest to 0.9). MCD and ENS are untuned. Not yet available on SBU-3DFE: QR, SNEFY.}
+  \label{tab:real-heads}
+  \adjustbox{max width=\textwidth, max totalheight=0.8\textheight}{\input{tables/real_heads_extended.tex}}
+\end{table*}
 
-\input{../shared/blocks/fig_real_heads}
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/real_metrics_box_extended.png}
+    \caption{The metrics of Table~\ref{tab:real-heads} by dataset, models in their four groups (separated by vertical lines; hollow markers: baselines added to the comparison, QR, RES and the point predictors). Points: mean over the 10 test folds, bars $\pm$ 1 s.d.; KL, CRPS and conformal width on a symmetric-log scale relative to the best model on each fold. FSC max is pooled over folds (bars: jackknife s.e.); the shaded band is the value a perfectly calibrated model would obtain at these sample sizes.}
+    \label{fig:real-heads}
+\end{figure*}

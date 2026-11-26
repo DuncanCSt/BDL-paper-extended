@@ -9,6 +9,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{amsmath, amssymb, amsthm}
 \usepackage{graphicx}
+\usepackage{adjustbox}
 \usepackage{booktabs}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
@@ -16,8 +17,7 @@
 \usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
 \usepackage[round]{natbib}
 
-\input{../shared/macros}
-\graphicspath{{../}}
+\input{macros}
 \newcommand{\colfigwidth}{0.6\linewidth}
 
 % --- anonymous (supplementary material for the IJCAI submission) or named ---
@@ -36,7 +36,7 @@
 
 \maketitle
 
-\input{../shared/abstract}
+\input{abstract}
 
 \input{sections/1_introduction}
 \input{sections/2_preliminaries}
@@ -48,7 +48,7 @@
 \newpage
 
 \bibliographystyle{plainnat}
-\bibliography{../shared/references}
+\bibliography{references}
 
 \appendix
 \input{sections/4_Boojum}

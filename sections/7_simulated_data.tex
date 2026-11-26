@@ -16,14 +16,31 @@ where $y_k$ is the share of the classroom's students who received letter grade $
 but never the group memberships themselves. The names we give the covariates and levels (weekly class hours, school income, region, and so on) are illustrative only, not based on any real-world correspondence.
 
 \paragraph{The expected label distribution.} The label logits are the sum of a fixed part, which depends on the classroom covariates, and a group part, which depends on the group descriptors:
-\input{../shared/blocks/eq_sim_logits}
+\begin{equation}
+\begin{gathered}
+\boldsymbol{\eta}(\b{x}) = A\,\b{f}(\b{c}) \;+\; \b{G}(\b{x}),\\
+\boldsymbol{\mu}(\b{x}) = \mathbb{E}[\b{y}\mid\b{x}] = \operatorname{softmax}\!\bigl(\boldsymbol{\eta}(\b{x})/\tau\bigr).
+\end{gathered}
+\label{eq:sim-logits}
+\end{equation}
 The two parts are scaled so that, a priori, they contribute equal shares of the variance of $\boldsymbol{\eta}$ that moves $\boldsymbol{\mu}$, and the three group levels contribute equally to the group part.
 
 \paragraph{Fixed part.} The covariates enter through the four test functions of \citet{gu_minimizing_1991}, as used by \texttt{gamSim} in the \texttt{mgcv} package:
-\input{../shared/blocks/eq_sim_fixed_effects}
+\[
+\begin{aligned}
+f_0(c) &= 2\sin(\pi c),\qquad f_1(c) = e^{2c},\\
+f_2(c) &= 0.2\,c^{11}\bigl(10(1-c)\bigr)^6 + 10\,(10c)^3(1-c)^{10},\\
+f_3(c) &= 0,
+\end{aligned}
+\]
 a hump, an accelerating curve, a curve with two bumps, and a null term. Each nonzero $f_j$ is then standardised to zero mean and unit variance under $\mathrm{U}(0,1)$, and the mixing matrix $A \in \R^{K\times 4}$, drawn once with standard normal entries, combines the four curves into the $K$ label logits (Figure~\ref{fig:sim-fixed-effects}). The fixed part is the same function for every classroom, whatever its groups. One range of $c_2$, $[0.10, 0.36]$, which holds the main peak of $f_2$, is never seen in training; test inputs drawn from it form an OOD covariate gap.
 
-\input{../shared/blocks/fig_sim_fixed_effects}
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/sim_fixed_effects.png}
+    \caption{The fixed part. Left: the standardised effects $f_j(c_j)$ of the four classroom covariates. The shaded range of $c_2$ is masked in training and used as an out-of-distribution test set. Right: the mixing matrix $A$, which combines the four curves into the logits of the five labels; the zero column of $c_3$ means it has no effect.}
+    \label{fig:sim-fixed-effects}
+\end{figure*}
 
 \paragraph{Group part.} The group part is a sum over the three levels, $\b{G}(\b{x}) = \sum_{L} \b{g}_L(\b{s}_L)$. For each level $L$ and label $k$, the function $g_{L,k}$ is an independent draw from a zero-mean Gaussian process with a squared-exponential kernel \citep{rasmussen_gaussian_2006},
 \[
@@ -33,7 +50,12 @@ whose length-scale $\ell_L$ is the median nearest-neighbour distance between the
 
 Figure~\ref{fig:sim-group-g} shows an example: the three functions $g_{L,1}$ for a single label, $k = 1$ (grade F), from the single draw used in all of our experiments. Each of the other four labels has its own, independent function at every level, so the full group part consists of $15$ such maps.
 
-\input{../shared/blocks/fig_sim_group_g}
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/sim_group_g.png}
+    \caption{The group part: one draw of the group-effect functions $g_{L,1}$ for label $k = 1$ (grade F) at the region, district and school levels. Black-edged points are the groups seen in training, coloured by their value. The other labels' functions are independent draws of the same process. Values are in units of $\sigma_G$; the surface relaxes to the prior mean $0$ far from all drawn points.}
+    \label{fig:sim-group-g}
+\end{figure*}
 
 \paragraph{Centrality.} The knob $\tau$, the temperature in~\eqref{eq:sim-logits}, controls centrality: small $\tau$ pushes $\boldsymbol{\mu}$ towards the vertices of the simplex, so that one grade dominates, and large $\tau$ pulls it towards the centre, so that the grades are near-equal (Figure~\ref{fig:sim-knobs}, top). Because the logits do not depend on $\tau$, changing it leaves the shape of the signal unchanged.
 
@@ -50,16 +72,31 @@ so some groups are noisier than others, and a model must learn the noise level a
 \label{sec:sim-heteroskedasticity}
 The knob $h \in [0,1]$ sets how much of the total variance $\sum_k \Var(y_k \mid \b{x})$ falls on label $1$, while each label keeps its mean $\mu_k$ and the total stays about the same. At $h = 0$ the noise is spread over the labels in proportion to $\mu_k(1-\mu_k)$; at $h = 1$ label $1$ carries most of it (Figure~\ref{fig:sim-knobs}, bottom).
 
-\input{../shared/blocks/fig_sim_knobs}
+\begin{figure}[tp]
+    \centering
+    \includegraphics[width=\colfigwidth]{figures/sim_knobs.png}
+    \caption{The three label knobs, low (left) and high (right), shown for a three-label version of the simulator on the simplex; the knobs not varied are held at $\tau = 1$, $\kappa_0 = 10$, $h = 0$. Top: centrality $\tau$; grey points are the true means $\boldsymbol{\mu}(\b{x})$ of 1,500 training inputs. Middle: aleatoric noise $\kappa_0$; coloured points are 300 label draws for each of three fixed inputs, whose true means are the black-edged markers. Bottom: heteroskedasticity $h$; 600 label draws for one input. At $h = 1$ the noise runs along label $1$'s axis.}
+    \label{fig:sim-knobs}
+\end{figure}
 
 \paragraph{In-distribution results.}
 \label{sec:sim-id-results}
 Each model is tuned once at the centre setting ($\tau = 1$, $\kappa_0 = 10$, $h = 0$) and then trained, with that configuration fixed, on every setting of the grid, three times each (a new data draw and model seed per replicate). Figure~\ref{fig:sim-id-metrics} moves one knob at a time away from the centre, holding the other two there, and reports the in-distribution test scores. KL divergence and CRPS are shown relative to the best model in the same setting and replicate; raw coverage is that of each model's own central 90\% intervals, before conformal calibration; the conformal width and FSC use the split-conformal protocol of Section~\ref{sec:metrics}. The oracle, the best predictive distribution attainable from the training data, is scored in the same way.
 
-\input{../shared/blocks/fig_sim_id_metrics}
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/sim_id_metrics_extended.png}
+    \caption{In-distribution test scores as one knob moves from the centre setting (columns: centrality $\tau$, label precision $\kappa_0$, heteroskedasticity $h$; the other two knobs at $\tau = 1$, $\kappa_0 = 10$, $h = 0$). Rows: KL divergence and CRPS as \% above the best model in the same setting and replicate; raw coverage of the models' own 90\% intervals (dotted line: the 0.9 target); width of the conformal 90\% intervals; FSC, the largest $|\text{coverage} - 0.9|$ over feature-stratified cells. Lower is better in every row except raw coverage. Lines: mean $\pm$ 1 s.d. over three replicates; dashed black: the oracle. Line style gives the group: solid, the proposed heads (mEDL, BDLE, BOOJUM); dash-dot, LDL models (EDL, SNEFY); dashed (MCD, ENS) or dotted (QR, RES), conformal baselines. Vertical dashed lines: where the four real datasets sit on the $\tau$ and $\kappa_0$ axes.}
+    \label{fig:sim-id-metrics}
+\end{figure*}
 
 \paragraph{Out-of-distribution results.}
 \label{sec:sim-ood-results}
 The same models, trained at the centre setting, are tested on two kinds of out-of-distribution input. \emph{New groups} are classrooms in a region, district and school never seen in training, placed at increasing distance $d$ from the nearest training school (distance measured over the six group descriptors, each level's two scaled by the median nearest-neighbour spacing of its training groups); their group effects are drawn from the same Gaussian processes, so the model's uncertainty about them is genuinely epistemic and grows with $d$. The \emph{unseen covariate} test set keeps the training schools but sets $c_2$ inside the range $[0.10, 0.36]$ that is never seen in training, binned by depth into it; here the group effects are known and the difficulty is extrapolating the fixed part. Figure~\ref{fig:sim-ood} reports three questions for each: how accurate the predictive distribution remains (CRPS in excess of the oracle's on the same rows), whether the model's own uncertainty signals the shift (AUROC of its total predicted variance for separating in-distribution from out-of-distribution rows), and whether intervals calibrated in distribution remain valid (coverage of the conformal 90\% intervals whose thresholds are fitted on the in-distribution test set and applied unchanged).
 
-\input{../shared/blocks/fig_sim_ood}
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/sim_ood_extended.png}
+    \caption{Out-of-distribution performance at the centre setting ($\tau = 1$, $\kappa_0 = 10$, $h = 0$). Top row: new groups at distance $d$ from the nearest training school; bottom row: the unseen range of covariate $c_2$, by depth into it (ID: the in-distribution test set). Columns: CRPS in excess of the oracle (lower is better); AUROC of the total predicted variance for detecting the shift (0.5: no signal; 0.5 at ID by definition); coverage of conformal 90\% intervals calibrated on the in-distribution test set (dotted line: 0.9). Lines: mean $\pm$ 1 s.d. over three replicates; dashed black: the oracle (absent from the bottom AUROC panel, where it has no signal because it is given the fixed part). The y axes of the two rows are scaled independently. Line style gives the group: solid, the proposed heads (mEDL, BDLE, BOOJUM); dash-dot, LDL models (EDL, SNEFY); dashed (MCD, ENS) or dotted (QR, RES), conformal baselines. RES has the same variance for every input, so its AUROC is 0.5 by construction.}
+    \label{fig:sim-ood}
+\end{figure*}

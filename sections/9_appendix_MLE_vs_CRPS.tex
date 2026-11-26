@@ -1,4 +1,9 @@
 \section{MLE vs CRPS loss}
 \label{Appendix MLE vs CRPS}
 MLE loss vs CRPS loss is compared for each parametrization and each dataset using the common architecture of \ref{Experiment 1}. For the Flickr and Natural Scene datasets, which have labels near zero and one, the CRPS loss is significantly better, for the Movie and SBU3DFE datasets whose labels are closer to uniform, the two loss methods are close to equivalent, deviating by only a few percentage points different.
-\input{../shared/blocks/fig_crps_vs_mle}
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/crps_vs_mle_loss_pct.png}
+    \caption{Paired test of model and dataset combinations of MLE loss versus CRPS loss.}
+    \label{fig:placeholder}
+\end{figure*}
