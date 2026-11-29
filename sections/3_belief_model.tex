@@ -19,8 +19,7 @@ so that $\sum_{k=1}^{K} b_k + u = 1$. The base rate $\mathbf{a}$ is taken to be 
 \end{align}
 The point prediction we report is the Dirichlet mean, $\mathbb{E}[p_k] = \alpha_k/\alpha_0 = b_k + a_k u$, and uncertainty is given by $u$. We note that under BDL the Dirichlet parameters $\alpha$ are allowed to take on values $0 \le \alpha$ which can lead to probabilities that are undefined at the boundary when $\alpha < 1$.
 
-\subsection{Boojum Conjugate Prior}
-The Boojum section is moved to the appendix.
+\input{sections/3_Boojum}
 
 \subsection{Multi-Beta Learning}
 Under a Dirichlet construction, the uncertainty mass $u$ is shared across all labels, however, it is more desirable to have an uncertainty for each label so that conformal regions can be narrow for labels the model is confident about and wide for the others. We propose training a model to learn the per label marginal distributions instead of the joint distribution. Each marginal is modeled as a one-vs-rest Beta distributions which quantifies the uncertainty towards each label independently.

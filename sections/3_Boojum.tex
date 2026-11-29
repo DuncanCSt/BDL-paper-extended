@@ -1,4 +1,4 @@
-\section{Dirichlet Conjugate Prior, the Boojum model}
+\subsection{Dirichlet Conjugate Prior, the Boojum model}
 
 In the case of EDL applied to multiclass classification. The observations are categorical variables so the likelihood function is the multinomial distribution $\Mult(y | p)$. The conjugate prior of the multinomial distribution is the Dirichlet. So the marginal log likelihood of an observation y given a Dirichlet prior is
 
@@ -36,7 +36,7 @@ Z(m,r) = \int_\alpha B(\alpha)^{-m}\exp\left( -\sum r_k\alpha_k \right) d\alpha.
 %     &= \frac{Z(m+1, \, r - \ln p)}{Z(m, r) \, \prod_{j} p_j}.
 % \end{align*}
 
-\subsection{MAP approximation of Boojum}
+\subsubsection{MAP approximation of Boojum}
 \citet{thommenClosedFormApproximationConjugate2021} avoids the normaliser $Z(m, \mathbf{r})$ by replacing
 the Boojum with a point mass at its mode, the \textit{maximum a posteriori} (MAP) estimate
 $\boldsymbol{\alpha}^{\mathrm{MAP}}$. For $m > 0$, taking logs and dividing by $m$ gives
@@ -68,7 +68,7 @@ likelihood at the MAP parameters:
 \end{aligned}
 \]
 
-\subsection{Connection to Belief in Subjective Logic}
+\subsubsection{Connection to Belief in Subjective Logic}
 The parameters of Boojum can be understood as
 \begin{itemize}
     \item m: the number of pseudo-observations
@@ -96,7 +96,7 @@ The marginal likelihood function in terms of the belief vector is
 \ell = \Dir(p | \alpha_{MAP}(\ln b)).
 \]
 
-\subsection{Convergence between Boojum and BDL}
+\subsubsection{Convergence between Boojum and BDL}
 Using the map approximation the mode of the Boojum prior is the solution of the system of equations
 \begin{equation}
 \label{boojum_map_formula}
@@ -126,7 +126,7 @@ Which follows a similar form to BDL given by
 
 When evidence is high ($\frac{b_k}{u} \gg 1$) then Boojum converges with the BDL. Unlike BDL and EDL, Boojum does not require setting a non-informative prior or a prior vector as these emerge naturally. 
 
-\subsection{Boojum with multi Beta}
+\subsubsection{Boojum with multi Beta}
 If we add a Boojun prior we obtain
 \[
 \ell_k =  \int _{a_k, b_k}\Beta (p_k ~|~ \alpha_k, \beta_k) \Boojum (\alpha, \beta ~|~ m, r) d\alpha d\beta
